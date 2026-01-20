@@ -1,0 +1,142 @@
+File → New File
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Brick Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+    }
+  </style>
+</head>
+
+<body>
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = 400;
+canvas.height = 600;
+
+let ball = {
+  x: canvas.width / 2,
+  y: canvas.height - 30,
+  r: 8,
+  vx: 0,
+  vy: 0,
+  launched: false
+};
+
+const rows = 4;
+const cols = 7;
+const brickW = 50;
+const brickH = 20;
+const padding = 8;
+const offsetTop = 40;
+const offsetLeft = 20;
+
+let bricks = [];
+const colors = ["red", "orange", "yellow", "green", "cyan"];
+
+function initBricks() {
+  bricks = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      bricks.push({
+        x: offsetLeft + c * (brickW + padding),
+        y: offsetTop + r * (brickH + padding),
+        w: brickW,
+        h: brickH,
+        color: colors[r % colors.length],
+        alive: true
+      });
+    }
+  }
+}
+initBricks();
+
+let startX, startY;
+
+canvas.addEventListener("mousedown", e => {
+  if (!ball.launched) {
+    startX = e.offsetX;
+    startY = e.offsetY;
+  }
+});
+
+canvas.addEventListener("mouseup", e => {
+  if (!ball.launched) {
+    ball.vx = (startX - e.offsetX) * 0.08;
+    ball.vy = (startY - e.offsetY) * 0.08;
+    ball.launched = true;
+  }
+});
+
+function update() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawBricks();
+  drawBall();
+  if (ball.launched) {
+    moveBall();
+    collision();
+  }
+  requestAnimationFrame(update);
+}
+
+function drawBall() {
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  ctx.fillStyle = "white";
+  ctx.fill();
+}
+
+function drawBricks() {
+  bricks.forEach(b => {
+    if (b.alive) {
+      ctx.fillStyle = b.color;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+    }
+  });
+}
+
+function moveBall() {
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+
+  if (ball.x < ball.r || ball.x > canvas.width - ball.r) ball.vx *= -1;
+  if (ball.y < ball.r) ball.vy *= -1;
+  if (ball.y > canvas.height) resetBall();
+}
+
+function collision() {
+  bricks.forEach(b => {
+    if (b.alive &&
+        ball.x > b.x && ball.x < b.x + b.w &&
+        ball.y > b.y && ball.y < b.y + b.h) {
+      b.alive = false;
+      ball.vy *= -1;
+    }
+  });
+}
+
+function resetBall() {
+  ball.x = canvas.width / 2;
+  ball.y = canvas.height - 30;
+  ball.vx = 0;
+  ball.vy = 0;
+  ball.launched = false;
+}
+
+update();
+</script>
+</body>
+</html>
